@@ -63,12 +63,21 @@ export function createCampaignAnalytics(browser, claimMilestone) {
   }
 
   function trackCta(placement) {
-    if (!['navigation', 'hero', 'price', 'closing'].includes(placement)) return;
+    if (!['navigation', 'hero', 'catalog', 'demo', 'price', 'closing'].includes(placement)) return;
     send('OrganizeBusinessClick', { ...captureAttribution(), placement });
+  }
+
+  function trackCatalogExample(placement) {
+    if (!['hero', 'catalog'].includes(placement)) return;
+    send('CatalogExampleClick', { ...captureAttribution(), placement });
   }
 
   function trackRequest(method) {
     if (['email', 'google'].includes(method)) send('RegistrationRequested', { ...captureAttribution(), method });
+  }
+
+  function trackRegistrationStart(method) {
+    if (['email', 'google'].includes(method)) send('RegistrationStarted', { ...captureAttribution(), method });
   }
 
   function trackOnboarding(name, user) {
@@ -97,5 +106,5 @@ export function createCampaignAnalytics(browser, claimMilestone) {
     try { return await operation; } finally { pending.delete(key); }
   }
 
-  return { captureAttribution, registrationUrl, trackCta, trackRequest, trackOnboarding, milestone };
+  return { captureAttribution, registrationUrl, trackCta, trackCatalogExample, trackRegistrationStart, trackRequest, trackOnboarding, milestone };
 }

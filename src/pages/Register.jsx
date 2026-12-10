@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,13 @@ export default function Register() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const navigate = useNavigate();
+  const registrationStarted = useRef(false);
+
+  const trackStart = (method) => {
+    if (registrationStarted.current) return;
+    registrationStarted.current = true;
+    campaignAnalytics.trackRegistrationStart(method);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -53,6 +60,7 @@ export default function Register() {
   };
 
   const handleGoogle = async () => {
+    trackStart('google');
     setError('');
     setLoading(true);
     try {
@@ -132,7 +140,7 @@ export default function Register() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} onChangeCapture={() => trackStart('email')} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="email">Correo electrónico</Label>
           <div className="relative">

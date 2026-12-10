@@ -18,12 +18,60 @@ function setup(host = 'www.nenispro.com', search = '') {
 }
 const user = { id: 'internal-user-id', email_confirmed_at: '2026-10-08T12:00:00Z', email: 'fiction@example.test' };
 
+test('catalog acquisition clicks are distinct, allowlisted and preserve attribution without PII', () => {
+  const { analytics, events } = setup('www.nenispro.com', '?utm_source=instagram&utm_campaign=negocio-con-orden&email=private@example.test');
+  assert.equal(events.length, 0);
+  const demoUrl = analytics.registrationUrl('/ejemplo-catalogo');
+  assert.equal(demoUrl, '/ejemplo-catalogo?utm_source=instagram&utm_campaign=negocio-con-orden');
+  analytics.trackCatalogExample('hero');
+  analytics.trackCatalogExample('catalog');
+  analytics.trackCatalogExample('private@example.test');
+  analytics.trackCta('catalog');
+  analytics.trackCta('demo');
+  analytics.trackCta('private@example.test');
+  assert.deepEqual(events.map(e => [e[1], e[2].placement]), [
+    ['CatalogExampleClick', 'hero'], ['CatalogExampleClick', 'catalog'],
+    ['OrganizeBusinessClick', 'catalog'], ['OrganizeBusinessClick', 'demo'],
+  ]);
+  assert.ok(events.every(e => e[0] === 'trackCustom' && e[2].utm_source === 'instagram'));
+  assert.ok(!JSON.stringify(events).includes('private@example.test'));
+  assert.equal(analytics.registrationUrl(), '/register?utm_source=instagram&utm_campaign=negocio-con-orden');
+});
+
+test('example clicks do not bypass disabled environments, private catalog screens or blocked Pixel', () => {
+  for (const host of ['localhost', 'preview.vercel.app']) {
+    const { analytics, events } = setup(host);
+    analytics.trackCatalogExample('hero');
+    assert.equal(events.length, 0);
+  }
+  const { browser, analytics, events } = setup();
+  browser.location.pathname = '/catalogo';
+  analytics.trackCatalogExample('catalog');
+  assert.equal(events.length, 0);
+  browser.location.pathname = '/';
+  browser.fbq = undefined;
+  assert.doesNotThrow(() => analytics.trackCatalogExample('hero'));
+  browser.fbq = () => { throw new Error('blocked'); };
+  assert.doesNotThrow(() => analytics.trackCatalogExample('hero'));
+});
+
 test('CTA and accepted request are separate custom events, never confirmation', () => {
   const { analytics, events } = setup();
   analytics.trackCta('hero'); analytics.trackRequest('email'); analytics.trackRequest('google');
   assert.deepEqual(events.map(x => x.slice(0, 2)), [
     ['trackCustom', 'OrganizeBusinessClick'], ['trackCustom', 'RegistrationRequested'], ['trackCustom', 'RegistrationRequested'],
   ]);
+});
+
+test('registration start is not an accepted request or a confirmed account', () => {
+  const { analytics, events, calls } = setup();
+  analytics.trackRegistrationStart('email');
+  analytics.trackRegistrationStart('google');
+  analytics.trackRegistrationStart('private@example.test');
+  assert.deepEqual(events.map(e => e.slice(0, 2)), [
+    ['trackCustom', 'RegistrationStarted'], ['trackCustom', 'RegistrationStarted'],
+  ]);
+  assert.equal(calls.length, 0);
 });
 test('catalog and request screens never emit campaign events or consume milestones',async()=>{
   for(const pathname of ['/catalogo','/mi-catalogo','/producto/opaque','/solicitud','/pedidos/solicitudes','/pedidos/solicitudes/opaque']){
