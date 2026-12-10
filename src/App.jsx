@@ -28,6 +28,7 @@ const QuickMessages = lazy(() => import('@/pages/QuickMessages'));
 const MyCatalog = lazy(() => import('@/pages/MyCatalog'));
 const Report = lazy(() => import('@/pages/Report'));
 const Catalog = lazy(() => import('@/pages/Catalog'));
+const CatalogDemo = lazy(() => import('@/pages/CatalogDemo'));
 const ProductPublic = lazy(() => import('@/pages/ProductPublic'));
 const Promote = lazy(() => import('@/pages/Promote'));
 const OrderDetail = lazy(() => import('@/pages/OrderDetail'));
@@ -40,6 +41,7 @@ const AuthenticatedApp = () => {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
+      <Route path="/ejemplo-catalogo" element={<CatalogDemo />} />
       <Route path="/seguimiento" element={<OrderTracking />} />
       <Route path="/solicitud" element={<CatalogRequestStatus />} />
       <Route path="/login" element={<Login />} />
